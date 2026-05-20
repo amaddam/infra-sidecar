@@ -44,7 +44,7 @@ PACKAGE_URL="https://loongcollector-community-edition.oss-cn-shanghai.aliyuncs.c
 IFS=',' read -r -a TARGET_HOSTS <<< "${HOSTS}"
 assert_hosts_in_inventory "${INVENTORY_FILE}" "${TARGET_HOSTS[@]}"
 
-mkdir -p "${WORK_DIR}" "$(dirname "${INSTALLER_CACHE}")"
+mkdir -p "${WORK_DIR}" "$(dirname "${PACKAGE_CACHE}")"
 bash "${COMPONENT_DIR}/scripts/render_config.sh" \
   --root "${ROOT_DIR}" \
   --env "${ENV_NAME}" \
