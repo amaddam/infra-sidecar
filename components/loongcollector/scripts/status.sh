@@ -33,5 +33,5 @@ assert_hosts_in_inventory "${INVENTORY_FILE}" "${TARGET_HOSTS[@]}"
 
 for host in "${TARGET_HOSTS[@]}"; do
   log_info "status ${host}"
-  ssh_exec "${SSH_USER}" "${SSH_PORT}" "${host}" "sudo /etc/init.d/loongcollectord status; if [ -f /usr/local/ilogtail/app_info.json ]; then sudo cat /usr/local/ilogtail/app_info.json; fi"
+  ssh_exec "${SSH_USER}" "${SSH_PORT}" "${host}" "sudo systemctl status loongcollector-www --no-pager -l; if [ -f /home/www/loongcollector/current_version ]; then echo current_version=\$(cat /home/www/loongcollector/current_version); fi"
 done

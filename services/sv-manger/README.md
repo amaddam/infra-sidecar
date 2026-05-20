@@ -4,6 +4,14 @@
 
 ## Log Source
 
+采集流：
+
+```text
+provider-search-itinerary-price
+```
+
+当前每条采集流对应一个 LoongCollector pipeline 文件。后续如果 `sv-manger` 需要采集其他业务类型日志，应新增采集流配置，而不是复用这个 pipeline 名称。
+
 ```text
 /home/www/sv-manager/logs/providerSearchItineraryPrice.log
 ```

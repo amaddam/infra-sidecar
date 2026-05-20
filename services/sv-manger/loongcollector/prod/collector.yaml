@@ -2,6 +2,9 @@ service: sv-manger
 component: loongcollector
 environment: prod
 
+pipeline:
+  name: provider-search-itinerary-price
+
 input:
   type: file
   path: /home/www/sv-manager/logs

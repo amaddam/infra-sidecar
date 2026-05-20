@@ -38,8 +38,8 @@ source "${ROOT_DIR}/common/lib/inventory.sh"
 INVENTORY_FILE="${ROOT_DIR}/inventories/${ENV_NAME}/${SERVICE_NAME}.txt"
 COMPONENT_DIR="${ROOT_DIR}/components/loongcollector"
 WORK_DIR="${ROOT_DIR}/.work/loongcollector/${ENV_NAME}/${SERVICE_NAME}/${BUILD_ID}"
-INSTALLER_CACHE="${ROOT_DIR}/.cache/loongcollector/${REGION}/loongcollector.sh"
-INSTALLER_URL="https://aliyun-observability-release-${REGION}.oss-${REGION}.aliyuncs.com/loongcollector/linux64/latest/loongcollector.sh"
+PACKAGE_CACHE="${ROOT_DIR}/.cache/loongcollector/${VERSION}/loongcollector-${VERSION}.linux-amd64.tar.gz"
+PACKAGE_URL="https://loongcollector-community-edition.oss-cn-shanghai.aliyuncs.com/${VERSION}/loongcollector-${VERSION}.linux-amd64.tar.gz"
 
 IFS=',' read -r -a TARGET_HOSTS <<< "${HOSTS}"
 assert_hosts_in_inventory "${INVENTORY_FILE}" "${TARGET_HOSTS[@]}"
@@ -50,30 +50,31 @@ bash "${COMPONENT_DIR}/scripts/render_config.sh" \
   --env "${ENV_NAME}" \
   --service "${SERVICE_NAME}" \
   --output "${WORK_DIR}/pipeline.yaml"
-cp -f "${COMPONENT_DIR}/defaults/ilogtail_config.json" "${WORK_DIR}/ilogtail_config.json"
+PIPELINE_NAME="$(awk -F': *' '$1 ~ /^[[:space:]]*name$/ { print $2; exit }' "${ROOT_DIR}/services/${SERVICE_NAME}/loongcollector/${ENV_NAME}/collector.yaml")"
+[[ -n "${PIPELINE_NAME}" ]] || die "pipeline.name is required"
 
 log_info "env=${ENV_NAME} service=${SERVICE_NAME} version=${VERSION} apply_mode=${APPLY_MODE}"
 log_info "hosts=${HOSTS}"
-log_info "installer=${INSTALLER_URL}"
+log_info "package=${PACKAGE_URL}"
 
 if [[ "${DRY_RUN}" == "true" ]]; then
   log_info "DRY_RUN=true, skip ssh/scp/install"
   exit 0
 fi
 
-if [[ ! -f "${INSTALLER_CACHE}" ]]; then
-  log_info "download installer"
-  curl -fsSL "${INSTALLER_URL}" -o "${INSTALLER_CACHE}"
+if [[ ! -f "${PACKAGE_CACHE}" ]]; then
+  log_info "download package"
+  mkdir -p "$(dirname "${PACKAGE_CACHE}")"
+  curl -fsSL "${PACKAGE_URL}" -o "${PACKAGE_CACHE}"
 fi
 
 for host in "${TARGET_HOSTS[@]}"; do
   log_info "deploy ${host}"
   ssh_exec "${SSH_USER}" "${SSH_PORT}" "${host}" "mkdir -p '/home/www/loongcollector-deploy/stage'"
-  scp_to "${SSH_USER}" "${SSH_PORT}" "${INSTALLER_CACHE}" "${host}" "/home/www/loongcollector-deploy/stage/loongcollector.sh"
+  scp_to "${SSH_USER}" "${SSH_PORT}" "${PACKAGE_CACHE}" "${host}" "/home/www/loongcollector-deploy/stage/loongcollector.tar.gz"
   scp_to "${SSH_USER}" "${SSH_PORT}" "${WORK_DIR}/pipeline.yaml" "${host}" "/home/www/loongcollector-deploy/stage/pipeline.yaml"
-  scp_to "${SSH_USER}" "${SSH_PORT}" "${WORK_DIR}/ilogtail_config.json" "${host}" "/home/www/loongcollector-deploy/stage/ilogtail_config.json"
   scp_to "${SSH_USER}" "${SSH_PORT}" "${COMPONENT_DIR}/scripts/remote_apply.sh" "${host}" "/home/www/loongcollector-deploy/stage/remote_apply.sh"
 
   ssh_exec "${SSH_USER}" "${SSH_PORT}" "${host}" \
-    "chmod +x '/home/www/loongcollector-deploy/stage/remote_apply.sh' && COMPONENT_VERSION='${VERSION}' COMPONENT_REGION='${REGION}' APPLY_MODE='${APPLY_MODE}' BUILD_ID='${BUILD_ID}' bash '/home/www/loongcollector-deploy/stage/remote_apply.sh' deploy"
+    "chmod +x '/home/www/loongcollector-deploy/stage/remote_apply.sh' && COMPONENT_VERSION='${VERSION}' COMPONENT_REGION='${REGION}' APPLY_MODE='${APPLY_MODE}' BUILD_ID='${BUILD_ID}' PIPELINE_NAME='${PIPELINE_NAME}' bash '/home/www/loongcollector-deploy/stage/remote_apply.sh' deploy"
 done
