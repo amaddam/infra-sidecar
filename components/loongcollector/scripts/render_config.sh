@@ -60,8 +60,6 @@ COMPRESSION="$(extract_output_scalar compression)"
 FILE_OUTPUT_PATH="$(extract_output_scalar file_path)"
 BROKERS="$(extract_brokers)"
 OUTPUT_TYPE="${OUTPUT_TYPE:-kafka}"
-INCLUDE_COLLECTOR_FIELDS="$(extract_scalar include_collector_fields)"
-INCLUDE_COLLECTOR_FIELDS="${INCLUDE_COLLECTOR_FIELDS:-false}"
 
 [[ -n "${LOG_PATH}" ]] || { echo "input.path is required" >&2; exit 1; }
 [[ -n "${FILE_PATTERN}" ]] || { echo "input.file_pattern is required" >&2; exit 1; }
@@ -89,57 +87,15 @@ mkdir -p "$(dirname "${OUTPUT_FILE}")"
 # Environment: ${ENV_NAME}
 # Pipeline: ${PIPELINE_NAME}
 enable: true
-YAML
-  if [[ "${INCLUDE_COLLECTOR_FIELDS}" != "true" ]]; then
-    cat <<YAML
-global:
-  PipelineMetaTagKey:
-    HOST_NAME: ""
-    HOST_IP: ""
-    HOST_ID: ""
-    AGENT_TAG: ""
-    CLOUD_PROVIDER: ""
-YAML
-  fi
-  cat <<YAML
 inputs:
   - Type: input_file
     FilePaths:
       - "${LOG_PATH}/${FILE_PATTERN}"
-YAML
-  if [[ "${INCLUDE_COLLECTOR_FIELDS}" != "true" ]]; then
-    cat <<YAML
-    Tags:
-      FilePathTagKey: ""
-      FileInodeTagKey: ""
-YAML
-  fi
-  cat <<YAML
 processors:
   - Type: processor_parse_json_native
     SourceKey: content
     KeepingSourceWhenParseFail: true
     KeepingSourceWhenParseSucceed: false
-YAML
-  if [[ "${INCLUDE_COLLECTOR_FIELDS}" != "true" ]]; then
-    cat <<YAML
-  - Type: processor_drop
-    DropKeys:
-      - "__host_ip__"
-      - "__hostname__"
-      - "__machine_uuid__"
-      - "__path__"
-      - "__source__"
-      - "__time__"
-      - "__tag__:__host_ip__"
-      - "__tag__:__hostname__"
-      - "__tag__:__machine_uuid__"
-      - "__tag__:__path__"
-      - "__tag__:__source__"
-      - "__tag__:__time__"
-YAML
-  fi
-  cat <<YAML
 flushers:
 YAML
   case "${OUTPUT_TYPE}" in
@@ -175,6 +131,6 @@ case "${OUTPUT_TYPE}" in
     printf 'log=%s/%s format=%s output=kafka topic=%s compression=%s\n' "${LOG_PATH}" "${FILE_PATTERN}" "${FORMAT}" "${TOPIC}" "${COMPRESSION:-lz4}"
     ;;
   file)
-    printf 'log=%s/%s format=%s output=file file_path=%s include_collector_fields=%s\n' "${LOG_PATH}" "${FILE_PATTERN}" "${FORMAT}" "${FILE_OUTPUT_PATH}" "${INCLUDE_COLLECTOR_FIELDS}"
+    printf 'log=%s/%s format=%s output=file file_path=%s\n' "${LOG_PATH}" "${FILE_PATTERN}" "${FORMAT}" "${FILE_OUTPUT_PATH}"
     ;;
 esac
