@@ -5,7 +5,12 @@ def runPipeline(Map pipelineConfig) {
     }
     def componentConfigDir = pipelineConfig.componentConfigDir ?: "components/${componentName}/ci"
     def selectedEnvironment = params.ENV ?: 'test'
-    def envConfig = loadEnvConfig("${componentConfigDir}/${selectedEnvironment}.properties")
+    def envConfig
+
+    node {
+        checkout scm
+        envConfig = loadEnvConfig("${componentConfigDir}/${selectedEnvironment}.properties")
+    }
 
     def fixedEnvironment = envConfig.fixedEnvironment
     def allServers = splitCsv(envConfig.allServers as String)
