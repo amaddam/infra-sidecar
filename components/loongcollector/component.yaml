@@ -1,0 +1,20 @@
+name: loongcollector
+service_name: loongcollectord
+region: cn-shanghai
+
+installer:
+  url_template: "https://aliyun-observability-release-${region}.oss-${region}.aliyuncs.com/loongcollector/linux64/latest/loongcollector.sh"
+
+paths:
+  deploy_home: /home/www/loongcollector-deploy
+  remote_stage: /home/www/loongcollector-deploy/stage
+  backup_root: /home/www/loongcollector-deploy/backups
+  install_root: /usr/local/ilogtail
+  app_info_file: /usr/local/ilogtail/app_info.json
+  runtime_config_file: /usr/local/ilogtail/ilogtail_config.json
+  pipeline_config_dir: /usr/local/ilogtail/user_yaml_config.d
+  pipeline_config_file: /usr/local/ilogtail/user_yaml_config.d/sv-manger-supplier-price.yaml
+  service_command: /etc/init.d/loongcollectord
+
+health_check:
+  status_only: true

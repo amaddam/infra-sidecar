@@ -1,0 +1,5 @@
+{
+  "cpu_usage_limit": 1,
+  "mem_usage_limit": 512,
+  "send_request_concurrency": 4
+}

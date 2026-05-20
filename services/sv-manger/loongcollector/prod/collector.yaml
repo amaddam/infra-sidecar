@@ -1,0 +1,19 @@
+service: sv-manger
+component: loongcollector
+environment: prod
+
+input:
+  type: file
+  path: /home/www/sv-manager/logs
+  file_pattern: providerSearchItineraryPrice.log
+  format: json
+
+output:
+  type: kafka
+  brokers:
+    - alikafka-serverless-cn-m414ery0001-1000-vpc.alikafka.aliyuncs.com:9092
+    - alikafka-serverless-cn-m414ery0001-2000-vpc.alikafka.aliyuncs.com:9092
+    - alikafka-serverless-cn-m414ery0001-3000-vpc.alikafka.aliyuncs.com:9092
+  topic: sv-manger.supplier-price.json
+  compression: lz4
+  auth: none

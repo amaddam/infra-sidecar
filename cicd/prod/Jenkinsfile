@@ -1,0 +1,29 @@
+def envConfig
+def pipelineScript
+
+node {
+    checkout scm
+    envConfig = loadEnvConfig('cicd/prod/env.properties')
+    pipelineScript = load 'cicd/common/pipeline.groovy'
+}
+
+pipelineScript.runPipeline(envConfig)
+
+def loadEnvConfig(String path) {
+    def content = readFile(file: path)
+    def envConfig = [:]
+    content.readLines().each { line ->
+        def trimmed = line?.trim()
+        if (!trimmed || trimmed.startsWith('#')) {
+            return
+        }
+        int separatorIndex = trimmed.indexOf('=')
+        if (separatorIndex <= 0) {
+            return
+        }
+        def key = trimmed.substring(0, separatorIndex).trim()
+        def value = trimmed.substring(separatorIndex + 1).trim()
+        envConfig[key] = value
+    }
+    return envConfig
+}

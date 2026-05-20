@@ -1,0 +1,17 @@
+service: sv-manger
+component: loongcollector
+environment: test
+
+input:
+  type: file
+  path: /home/www/sv-manager/logs
+  file_pattern: providerSearchItineraryPrice.log
+  format: json
+
+output:
+  type: kafka
+  brokers:
+    - 172.16.0.43:9092
+  topic: sv-manger.supplier-price.json
+  compression: lz4
+  auth: none
