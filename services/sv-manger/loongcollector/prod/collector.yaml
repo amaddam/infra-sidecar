@@ -5,6 +5,9 @@ environment: prod
 pipeline:
   name: provider-search-itinerary-price
 
+metadata:
+  include_collector_fields: false
+
 input:
   type: file
   path: /home/www/sv-manager/logs
