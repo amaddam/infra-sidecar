@@ -41,17 +41,40 @@ extract_brokers() {
   ' "${CONFIG_FILE}"
 }
 
+extract_output_scalar() {
+  local key="$1"
+  awk -F': *' -v key="${key}" '
+    /^[[:space:]]*output:[[:space:]]*$/ { in_output=1; next }
+    in_output && $1 ~ "^[[:space:]]*" key "$" { print $2; exit }
+    in_output && /^[^[:space:]]/ { in_output=0 }
+  ' "${CONFIG_FILE}"
+}
+
 LOG_PATH="$(extract_scalar path)"
 FILE_PATTERN="$(extract_scalar file_pattern)"
 FORMAT="$(extract_scalar format)"
-TOPIC="$(extract_scalar topic)"
-COMPRESSION="$(extract_scalar compression)"
+OUTPUT_TYPE="$(extract_output_scalar type)"
+TOPIC="$(extract_output_scalar topic)"
+COMPRESSION="$(extract_output_scalar compression)"
+FILE_OUTPUT_PATH="$(extract_output_scalar file_path)"
 BROKERS="$(extract_brokers)"
+OUTPUT_TYPE="${OUTPUT_TYPE:-kafka}"
 
 [[ -n "${LOG_PATH}" ]] || { echo "input.path is required" >&2; exit 1; }
 [[ -n "${FILE_PATTERN}" ]] || { echo "input.file_pattern is required" >&2; exit 1; }
-[[ -n "${TOPIC}" ]] || { echo "output.topic is required" >&2; exit 1; }
-[[ -n "${BROKERS}" ]] || { echo "output.brokers is required" >&2; exit 1; }
+case "${OUTPUT_TYPE}" in
+  kafka)
+    [[ -n "${TOPIC}" ]] || { echo "output.topic is required" >&2; exit 1; }
+    [[ -n "${BROKERS}" ]] || { echo "output.brokers is required" >&2; exit 1; }
+    ;;
+  file)
+    [[ -n "${FILE_OUTPUT_PATH}" ]] || { echo "output.file_path is required" >&2; exit 1; }
+    ;;
+  *)
+    echo "unsupported output.type: ${OUTPUT_TYPE}" >&2
+    exit 1
+    ;;
+esac
 
 mkdir -p "$(dirname "${OUTPUT_FILE}")"
 
@@ -71,20 +94,39 @@ processors:
     KeepingSourceWhenParseFail: true
     KeepingSourceWhenParseSucceed: false
 flushers:
+YAML
+  case "${OUTPUT_TYPE}" in
+    kafka)
+      cat <<YAML
   - Type: flusher_kafka_v2
     Brokers:
 YAML
-  while IFS= read -r broker; do
-    [[ -n "${broker}" ]] && printf '      - "%s"\n' "${broker}"
-  done <<< "${BROKERS}"
-  cat <<YAML
+      while IFS= read -r broker; do
+        [[ -n "${broker}" ]] && printf '      - "%s"\n' "${broker}"
+      done <<< "${BROKERS}"
+      cat <<YAML
     Topic: "${TOPIC}"
     Compression: "${COMPRESSION:-lz4}"
     Convert:
       Protocol: custom_single_flatten
       Encoding: json
 YAML
+      ;;
+    file)
+      cat <<YAML
+  - Type: flusher_file
+    FilePath: "${FILE_OUTPUT_PATH}"
+YAML
+      ;;
+  esac
 } > "${OUTPUT_FILE}"
 
 printf 'rendered %s\n' "${OUTPUT_FILE}"
-printf 'log=%s/%s format=%s topic=%s compression=%s\n' "${LOG_PATH}" "${FILE_PATTERN}" "${FORMAT}" "${TOPIC}" "${COMPRESSION:-lz4}"
+case "${OUTPUT_TYPE}" in
+  kafka)
+    printf 'log=%s/%s format=%s output=kafka topic=%s compression=%s\n' "${LOG_PATH}" "${FILE_PATTERN}" "${FORMAT}" "${TOPIC}" "${COMPRESSION:-lz4}"
+    ;;
+  file)
+    printf 'log=%s/%s format=%s output=file file_path=%s\n' "${LOG_PATH}" "${FILE_PATTERN}" "${FORMAT}" "${FILE_OUTPUT_PATH}"
+    ;;
+esac

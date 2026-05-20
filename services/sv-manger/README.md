@@ -20,7 +20,13 @@ json
 sv-manger.supplier-price.json
 ```
 
-生产和测试使用同名 topic，通过不同 broker 区分环境。
+生产环境输出到 Kafka。
+
+测试环境暂时没有 Kafka consumer，先输出到同目录文件：
+
+```text
+/home/www/sv-manager/logs/providerSearchItineraryPrice.loongcollector.out.log
+```
 
 ## Config Files
 

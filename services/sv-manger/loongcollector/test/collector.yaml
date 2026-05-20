@@ -9,9 +9,5 @@ input:
   format: json
 
 output:
-  type: kafka
-  brokers:
-    - 172.16.0.43:9092
-  topic: sv-manger.supplier-price.json
-  compression: lz4
-  auth: none
+  type: file
+  file_path: /home/www/sv-manager/logs/providerSearchItineraryPrice.loongcollector.out.log
