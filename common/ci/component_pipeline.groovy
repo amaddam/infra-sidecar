@@ -218,7 +218,7 @@ def chunkList(List values, Integer size) {
     }
     def result = []
     for (int i = 0; i < values.size(); i += size) {
-        result << values.subList(i, Math.min(i + size, values.size()))
+        result << new ArrayList(values.subList(i, Math.min(i + size, values.size())))
     }
     return result
 }
