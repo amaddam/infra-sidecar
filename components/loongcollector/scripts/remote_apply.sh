@@ -3,8 +3,10 @@ set -Eeuo pipefail
 
 ACTION="${1:-deploy}"
 
-VERSION="${LOONGCOLLECTOR_VERSION:?LOONGCOLLECTOR_VERSION is required}"
-REGION="${LOONGCOLLECTOR_REGION:?LOONGCOLLECTOR_REGION is required}"
+VERSION="${COMPONENT_VERSION:-${LOONGCOLLECTOR_VERSION:-}}"
+REGION="${COMPONENT_REGION:-${LOONGCOLLECTOR_REGION:-}}"
+[[ -n "${VERSION}" ]] || { echo "COMPONENT_VERSION is required" >&2; exit 1; }
+[[ -n "${REGION}" ]] || { echo "COMPONENT_REGION is required" >&2; exit 1; }
 APPLY_MODE="${APPLY_MODE:-reload}"
 BUILD_ID="${BUILD_ID:-manual}"
 DEPLOY_HOME="${DEPLOY_HOME:-/home/www/loongcollector-deploy}"

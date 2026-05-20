@@ -7,8 +7,8 @@ SERVICE_NAME=""
 HOSTS=""
 SSH_USER="${SSH_USER:-www}"
 SSH_PORT="${SSH_PORT:-4331}"
-VERSION="${LOONGCOLLECTOR_VERSION:-3.3.2}"
-REGION="${LOONGCOLLECTOR_REGION:-cn-shanghai}"
+VERSION="${COMPONENT_VERSION:-${LOONGCOLLECTOR_VERSION:-3.3.2}}"
+REGION="${COMPONENT_REGION:-${LOONGCOLLECTOR_REGION:-cn-shanghai}}"
 APPLY_MODE="${APPLY_MODE:-reload}"
 BUILD_ID="${BUILD_ID:-manual}"
 DRY_RUN="${DRY_RUN:-false}"
@@ -75,5 +75,5 @@ for host in "${TARGET_HOSTS[@]}"; do
   scp_to "${SSH_USER}" "${SSH_PORT}" "${COMPONENT_DIR}/scripts/remote_apply.sh" "${host}" "/home/www/loongcollector-deploy/stage/remote_apply.sh"
 
   ssh_exec "${SSH_USER}" "${SSH_PORT}" "${host}" \
-    "chmod +x '/home/www/loongcollector-deploy/stage/remote_apply.sh' && LOONGCOLLECTOR_VERSION='${VERSION}' LOONGCOLLECTOR_REGION='${REGION}' APPLY_MODE='${APPLY_MODE}' BUILD_ID='${BUILD_ID}' bash '/home/www/loongcollector-deploy/stage/remote_apply.sh' deploy"
+    "chmod +x '/home/www/loongcollector-deploy/stage/remote_apply.sh' && COMPONENT_VERSION='${VERSION}' COMPONENT_REGION='${REGION}' APPLY_MODE='${APPLY_MODE}' BUILD_ID='${BUILD_ID}' bash '/home/www/loongcollector-deploy/stage/remote_apply.sh' deploy"
 done

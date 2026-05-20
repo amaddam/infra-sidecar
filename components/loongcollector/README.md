@@ -115,8 +115,12 @@ flowchart TD
 
 ```text
 components/loongcollector/
+  Jenkinsfile                  # 组件 Jenkins 入口
   component.yaml              # 路径、服务名、安装器 URL 模板
   versions.yaml               # 环境默认版本
+  ci/
+    prod.properties            # 生产 Jenkins 默认参数
+    test.properties            # 测试 Jenkins 默认参数
   defaults/
     ilogtail_config.json      # 默认运行参数
   scripts/

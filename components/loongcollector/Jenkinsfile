@@ -1,0 +1,11 @@
+def pipelineScript
+
+node {
+    checkout scm
+    pipelineScript = load 'common/ci/component_pipeline.groovy'
+}
+
+pipelineScript.runPipeline([
+    componentName: 'loongcollector',
+    componentConfigDir: 'components/loongcollector/ci'
+])

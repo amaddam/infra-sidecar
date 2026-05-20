@@ -1,10 +1,23 @@
-def runPipeline(Map envConfig) {
+def runPipeline(Map pipelineConfig) {
+    def componentName = pipelineConfig.componentName
+    if (!componentName) {
+        error('componentName is required')
+    }
+    def componentConfigDir = pipelineConfig.componentConfigDir ?: "components/${componentName}/ci"
+    def selectedEnvironment = params.ENV ?: 'test'
+    def envConfig = loadEnvConfig("${componentConfigDir}/${selectedEnvironment}.properties")
+
     def fixedEnvironment = envConfig.fixedEnvironment
     def allServers = splitCsv(envConfig.allServers as String)
-    def serviceName = envConfig.serviceName ?: 'sv-manger'
-    def componentName = envConfig.componentName ?: 'loongcollector'
-    def version = envConfig.loongcollectorVersion ?: '3.3.2'
-    def region = envConfig.region ?: 'cn-shanghai'
+    def serviceName = envConfig.serviceName
+    if (!serviceName) {
+        error("serviceName is required in ${componentConfigDir}/${selectedEnvironment}.properties")
+    }
+    def version = envConfig.componentVersion ?: envConfig.version
+    if (!version) {
+        error("componentVersion is required in ${componentConfigDir}/${selectedEnvironment}.properties")
+    }
+    def region = envConfig.componentRegion ?: envConfig.region ?: ''
     def deployUser = envConfig.deployUser ?: 'www'
     def deployPort = envConfig.deployPort ?: '4331'
     def batchSize = (envConfig.batchSize ?: '1') as Integer
@@ -12,8 +25,9 @@ def runPipeline(Map envConfig) {
     def defaultApplyMode = envConfig.defaultApplyMode ?: 'reload'
 
     def parameterDefinitions = [
+        choice(name: 'ENV', choices: envChoices(selectedEnvironment), description: '目标环境。切换环境后先运行一次用于刷新 DEPLOY_HOSTS 选项。'),
         choice(name: 'ACTION', choices: ['deploy', 'status', 'rollback'], description: 'deploy: install/upgrade/configure; status: check process; rollback: restore backup'),
-        choice(name: 'APPLY_MODE', choices: applyModeChoices(defaultApplyMode), description: 'reload does not restart; restart runs /etc/init.d/loongcollectord restart'),
+        choice(name: 'APPLY_MODE', choices: applyModeChoices(defaultApplyMode), description: 'reload does not restart; restart lets the component restart its service'),
         string(name: 'ROLLBACK_BUILD_ID', defaultValue: 'latest', description: 'Only used when ACTION=rollback. Use latest or a Jenkins build number.'),
         booleanParam(name: 'DRY_RUN', defaultValue: false, description: 'Only print target plan and rendered config, do not SSH/SCP/change hosts')
     ]
@@ -65,9 +79,10 @@ Batch pause seconds: ${batchPauseSeconds}
 
             if (fixedEnvironment == 'prod' && params.ACTION != 'status' && !params.DRY_RUN) {
                 stage('Production Confirm') {
-                    input message: """确认执行生产 LoongCollector ${params.ACTION}?
+                    input message: """确认执行生产 ${componentName} ${params.ACTION}?
 
 服务: ${serviceName}
+组件: ${componentName}
 版本: ${version}
 回滚构建: ${params.ROLLBACK_BUILD_ID}
 目标机器数: ${selectedHosts.size()}
@@ -119,8 +134,8 @@ def runComponentAction(String componentName, String action, String envName, Stri
     withEnv([
         "SSH_USER=${deployUser}",
         "SSH_PORT=${deployPort}",
-        "LOONGCOLLECTOR_VERSION=${version}",
-        "LOONGCOLLECTOR_REGION=${region}",
+        "COMPONENT_VERSION=${version}",
+        "COMPONENT_REGION=${region}",
         "APPLY_MODE=${applyMode}",
         "BUILD_ID=${buildNumber ?: 'manual'}",
         "DRY_RUN=false"
@@ -139,6 +154,33 @@ def splitCsv(String value) {
         return []
     }
     return value.split(',').collect { it.trim() }.findAll { it }
+}
+
+def loadEnvConfig(String path) {
+    def content = readFile(file: path)
+    def envConfig = [:]
+    content.readLines().each { line ->
+        def trimmed = line?.trim()
+        if (!trimmed || trimmed.startsWith('#')) {
+            return
+        }
+        int separatorIndex = trimmed.indexOf('=')
+        if (separatorIndex <= 0) {
+            return
+        }
+        def key = trimmed.substring(0, separatorIndex).trim()
+        def value = trimmed.substring(separatorIndex + 1).trim()
+        envConfig[key] = value
+    }
+    return envConfig
+}
+
+def envChoices(String selectedEnvironment) {
+    def envs = ['test', 'prod']
+    if (selectedEnvironment == 'prod') {
+        return ['prod', 'test']
+    }
+    return envs
 }
 
 def parseDeployHosts(List allServers) {

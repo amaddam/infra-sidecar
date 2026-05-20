@@ -11,7 +11,9 @@
 ```mermaid
 flowchart TB
   Jenkins["Jenkins Job"]
-  CICD["cicd/<env>/Jenkinsfile + env.properties"]
+  ComponentJenkins["components/<component>/Jenkinsfile"]
+  ComponentCI["components/<component>/ci/<env>.properties"]
+  CommonCI["common/ci/component_pipeline.groovy"]
   Common["common/ shared shell libraries"]
   Components["components/<component>/ platform implementation"]
   Inventories["inventories/<env>/<service>.txt target hosts"]
@@ -19,11 +21,13 @@ flowchart TB
   Hosts["ECS hosts"]
   Downstream["Kafka / Flink / OSS / DataWorks / SelectDB"]
 
-  Jenkins --> CICD
-  CICD --> Common
-  CICD --> Components
-  CICD --> Inventories
-  CICD --> Services
+  Jenkins --> ComponentJenkins
+  ComponentJenkins --> CommonCI
+  ComponentJenkins --> ComponentCI
+  CommonCI --> Common
+  CommonCI --> Components
+  CommonCI --> Inventories
+  CommonCI --> Services
   Components --> Hosts
   Services --> Hosts
   Hosts --> Downstream
@@ -31,7 +35,9 @@ flowchart TB
 
 职责边界：
 
-- `cicd/`：Jenkins 入口、环境级默认参数、生产确认、批次发布。
+- `components/<component>/Jenkinsfile`：组件自己的 Jenkins 入口。
+- `components/<component>/ci/`：组件环境级默认参数，例如机器列表、版本、批次大小。
+- `common/ci/`：跨组件复用的 Jenkins 流水线。
 - `common/`：跨组件复用的 shell 工具，例如 SSH、inventory 校验、日志输出。
 - `components/`：组件平台实现，例如安装、升级、状态检查、回滚。
 - `inventories/`：发布目标机器清单，只允许发布到清单内机器。
@@ -79,17 +85,9 @@ infra-sidecar/
   .gitattributes
   .gitignore
 
-  cicd/
-    common/
-      pipeline.groovy
-    prod/
-      Jenkinsfile
-      env.properties
-    test/
-      Jenkinsfile
-      env.properties
-
   common/
+    ci/
+      component_pipeline.groovy
     bin/
       componentctl.sh
     lib/
@@ -99,9 +97,13 @@ infra-sidecar/
 
   components/
     loongcollector/
+      Jenkinsfile
       README.md
       component.yaml
       versions.yaml
+      ci/
+        prod.properties
+        test.properties
       defaults/
       scripts/
 
@@ -174,6 +176,7 @@ Jenkins 参数：
 
 | Parameter | Purpose |
 | --- | --- |
+| `ENV` | `test` or `prod` |
 | `ACTION` | `deploy`, `status`, `rollback` |
 | `APPLY_MODE` | `reload` or `restart` |
 | `ROLLBACK_BUILD_ID` | `rollback` 时使用，默认 `latest` |
@@ -183,9 +186,18 @@ Jenkins 参数：
 环境默认值在：
 
 ```text
-cicd/test/env.properties
-cicd/prod/env.properties
+components/<component>/ci/test.properties
+components/<component>/ci/prod.properties
 ```
+
+Jenkins Job 配置：
+
+```text
+Definition: Pipeline script from SCM
+Script Path: components/loongcollector/Jenkinsfile
+```
+
+如果从 `test` 切换到 `prod`，第一次运行会刷新 `DEPLOY_HOSTS` checkbox 选项；刷新后再选择生产机器执行发布。
 
 ## Safety Rules
 
